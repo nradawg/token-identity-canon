@@ -74,6 +74,15 @@ export {
   type TokenIdentity,
 } from './identity.js';
 
+export {
+  findTokens,
+  findTokensInJsonl,
+  redactTokens,
+  type JsonlTokenFinding,
+  type Redaction,
+  type TokenFinding,
+} from './transcript.js';
+
 import { canonicalizeToken, type CanonicalizeOptions } from './canonical.js';
 import { TokenIdentityError, isTokenIdentityError } from './errors.js';
 import { tokenIdentity, type TokenIdentity } from './identity.js';
