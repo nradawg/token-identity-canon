@@ -101,6 +101,23 @@ Ids carry a `tic1_` prefix. A stored key outlives the code that wrote it, so if 
 
 An id is a hash of a token rather than the token, which is what makes it the value to put in a log line.
 
+## Scanning agent transcripts
+
+A token that an agent passed to a tool sits in the transcript afterwards: in an Anthropic `tool_use` input, a `tool_result`, an OpenAI `tool_calls[].function.arguments` string, or a line of a JSONL export. `findTokens` searches every string of any JSON value, so it needs no provider schema, and `redactTokens` returns a copy with each token replaced by its id.
+
+```ts
+import { findTokens, findTokensInJsonl, redactTokens } from 'token-identity-canon';
+
+findTokens(request.messages);
+// [ { path: '[1].content[1].input.headers.authorization', start: 7, end: 134,
+//     canonical: true, id: 'tic1_...', signingInputId: 'tic1_...', alg: 'HS256' } ]
+
+redactTokens(request).value;   // 'Bearer eyJ...' becomes 'Bearer [jws:tic1_...]'
+findTokensInJsonl(exportText); // the same findings, each with a 1 based `line`
+```
+
+A finding carries ids and never the token, so it is safe to log. A padded or standard alphabet spelling is found too, reported with `canonical: false`, and redacts to the same text as the canonical one. A string shaped like a token that cannot be named is still reported and redacted, as `[jws:unidentified]`. Only strings that start with `eyJ` and have three segments are candidates, object keys are not searched, and a token split across two strings is not seen.
+
 ## Known limitations
 
 **An identity is not a verification.** This module never looks at a key, never checks a signature, and does not reject `alg: none`. It answers "which credential is this string", which is a question worth answering before verification, since revocation and rate limiting run first. Deriving an identity says nothing about whether the token is authentic.
@@ -119,7 +136,7 @@ An id is a hash of a token rather than the token, which is what makes it the val
 
 ```bash
 npm install
-npm test   # 125 tests: alias families measured against the platform decoder,
+npm test   # 137 tests: alias families measured against the platform decoder,
            # strict refusals, header ambiguity, identity framing, migration
 ```
 
